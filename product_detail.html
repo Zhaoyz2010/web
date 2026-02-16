@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ product.name }} - 商品详情</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .back-button {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #007bff;
+            text-decoration: none;
+        }
+        
+        .product-detail {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .product-image {
+            text-align: center;
+        }
+        
+        .product-image img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+        
+        .product-info h1 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .product-price {
+            font-size: 28px;
+            color: #e74c3c;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+        
+        .product-meta {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .meta-item {
+            margin: 10px 0;
+            display: flex;
+        }
+        
+        .meta-label {
+            font-weight: bold;
+            min-width: 80px;
+            color: #666;
+        }
+        
+        .meta-value {
+            color: #333;
+        }
+        
+        .product-specs {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .specs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .spec-item {
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        
+        .product-actions {
+            margin: 25px 0;
+            display: flex;
+            gap: 15px;
+        }
+        
+        .product-actions button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-buy-now {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            color: white;
+            flex: 2;
+        }
+        
+        .btn-add-to-cart {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            flex: 1;
+        }
+        
+        .btn-wishlist {
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #ddd !important;
+            flex: 1;
+        }
+        
+        .product-actions button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .related-products, .brand-products {
+            margin-top: 40px;
+        }
+        
+        .related-products h2, .brand-products h2 {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .product-card {
+            border: 1px solid #eee;
+            padding: 15px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .product-card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        
+        .product-card h4 {
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+        
+        .product-card .price {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .rating {
+            color: #ffc107;
+            margin: 5px 0;
+        }
+        
+        .description {
+            margin: 20px 0;
+            line-height: 1.8;
+            color: #555;
+        }
+        
+        .stock-info {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        
+        .in-stock {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .out-of-stock {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        @media (max-width: 768px) {
+            .product-detail {
+                grid-template-columns: 1fr;
+            }
+            
+            .product-actions {
+                flex-direction: column;
+            }
+            
+            .products-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="javascript:history.back()" class="back-button">← 返回</a>
+        
+        <div class="product-detail">
+            <div class="product-image">
+                {% if product.thumbnail %}
+                <img src="{{ product.thumbnail }}" alt="{{ product.name }}">
+                {% else %}
+                <div style="width: 100%; height: 300px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; border-radius: 8px;">
+                    <span>暂无图片</span>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="product-info">
+                <h1>{{ product.name }}</h1>
+                
+                <div class="rating">
+                    {% for i in range(5) %}
+                        {% if i < product.rating|int %}
+                        ★
+                        {% else %}
+                        ☆
+                        {% endif %}
+                    {% endfor %}
+                    <span>({{ product.rating }})</span>
+                </div>
+                
+                <div class="product-price">
+                    ¥{{ "%.2f"|format(product.price) }}
+                    {% if product.original_price and product.original_price > product.price %}
+                    <span style="text-decoration: line-through; color: #999; font-size: 18px; margin-left: 10px;">
+                        ¥{{ "%.2f"|format(product.original_price) }}
+                    </span>
+                    {% endif %}
+                </div>
+                
+                <div class="description">
+                    {{ product.description }}
+                </div>
+                
+                <div class="product-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">分类：</span>
+                        <span class="meta-value">{{ product.category }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">品牌：</span>
+                        <span class="meta-value">{{ product.brand }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">销量：</span>
+                        <span class="meta-value">{{ product.sales_count }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">库存：</span>
+                        <span class="meta-value {{ 'in-stock' if product.stock > 0 else 'out-of-stock' }}">
+                            {% if product.stock > 0 %}
+                            {{ product.stock }} 件
+                            {% else %}
+                            缺货
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                
+                {% if product.specs %}
+                <div class="product-specs">
+                    <h3>规格参数</h3>
+                    <div class="specs-grid">
+                        {% for key, value in product.specs.items() %}
+                        <div class="spec-item">
+                            <strong>{{ key }}：</strong> {{ value }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="product-actions">
+                    {% if product.stock > 0 %}
+                    <button class="btn-buy-now" onclick="buyNow()">立即购买</button>
+                    <button class="btn-add-to-cart" onclick="addToCart()">加入购物车</button>
+                    {% else %}
+                    <button class="btn-buy-now" style="background: #ccc; cursor: not-allowed;" disabled>暂时缺货</button>
+                    {% endif %}
+                    <button class="btn-wishlist" onclick="addToWishlist()">加入收藏</button>
+                </div>
+            </div>
+        </div>
+        
+        {% if related_products %}
+        <div class="related-products">
+            <h2>相关推荐</h2>
+            <div class="products-grid">
+                {% for related in related_products %}
+                <a href="/product/{{ related.id }}" class="product-card">
+                    {% if related.thumbnail %}
+                    <img src="{{ related.thumbnail }}" alt="{{ related.name }}">
+                    {% endif %}
+                    <h4>{{ related.name }}</h4>
+                    <div class="price">¥{{ "%.2f"|format(related.price) }}</div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if brand_products %}
+        <div class="brand-products">
+            <h2>同品牌商品</h2>
+            <div class="products-grid">
+                {% for brand_product in brand_products %}
+                <a href="/product/{{ brand_product.id }}" class="product-card">
+                    {% if brand_product.thumbnail %}
+                    <img src="{{ brand_product.thumbnail }}" alt="{{ brand_product.name }}">
+                    {% endif %}
+                    <h4>{{ brand_product.name }}</h4>
+                    <div class="price">¥{{ "%.2f"|format(brand_product.price) }}</div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <script>
+        function buyNow() {
+            alert('立即购买功能开发中...');
+        }
+        
+        function addToCart() {
+            alert('商品已添加到购物车！');
+        }
+        
+        function addToWishlist() {
+            alert('已加入收藏夹！');
+        }
+    </script>
+</body>
+</html>

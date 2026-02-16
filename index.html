@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>真实商品搜索 - 电商搜索平台</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部导航 -->
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-shopping-bag"></i>
+                <h1>真实商品搜索</h1>
+            </div>
+            <div class="header-actions">
+                <a href="/" class="btn-home"><i class="fas fa-home"></i> 首页</a>
+                <a href="#categories" class="btn-categories"><i class="fas fa-th-large"></i> 分类</a>
+            </div>
+        </header>
+
+        <!-- 主搜索区域 -->
+        <div class="hero-section">
+            <div class="hero-content">
+                <h2>搜索真实电商商品</h2>
+                <p class="subtitle">来自真实平台的商品数据，智能搜索，精准推荐</p>
+                
+                <div class="search-container">
+                    <form action="/search" method="get" class="search-form" id="searchForm">
+                        <div class="search-input-wrapper">
+                            <input type="text" 
+                                   name="q" 
+                                   id="searchInput" 
+                                   placeholder="请输入商品名称、品牌或分类..." 
+                                   value="{{ query or '' }}"
+                                   autocomplete="off"
+                                   required
+                                   aria-label="搜索商品">
+                            <button type="submit" class="search-button">
+                                <i class="fas fa-search"></i> 搜索
+                            </button>
+                        </div>
+                        <div class="search-filters">
+                            <div class="filter-row">
+                                <select name="category" class="filter-select" onchange="this.form.submit()">
+                                    <option value="">所有分类</option>
+                                    {% for cat in categories %}
+                                    <option value="{{ cat.category }}" {% if category == cat.category %}selected{% endif %}>
+                                        {{ cat.category }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                
+                                <select name="brand" class="filter-select" onchange="this.form.submit()">
+                                    <option value="">所有品牌</option>
+                                    {% for brand_item in brands or [] %}
+                                    <option value="{{ brand_item.brand }}" {% if brand == brand_item.brand %}selected{% endif %}>
+                                        {{ brand_item.brand }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                
+                                <div class="price-filter">
+                                    <input type="number" 
+                                           name="min_price" 
+                                           placeholder="￥最低价" 
+                                           value="{{ min_price or '' }}"
+                                           min="0" 
+                                           class="price-input"
+                                           onchange="this.form.submit()">
+                                    <span class="price-separator">-</span>
+                                    <input type="number" 
+                                           name="max_price" 
+                                           placeholder="￥最高价" 
+                                           value="{{ max_price or '' }}"
+                                           min="0" 
+                                           class="price-input"
+                                           onchange="this.form.submit()">
+                                </div>
+                                
+                                <select name="sort_by" class="filter-select" onchange="this.form.submit()">
+                                    <option value="relevance" {% if sort_by == 'relevance' %}selected{% endif %}>综合排序</option>
+                                    <option value="sales_desc" {% if sort_by == 'sales_desc' %}selected{% endif %}>销量最高</option>
+                                    <option value="rating_desc" {% if sort_by == 'rating_desc' %}selected{% endif %}>评价最好</option>
+                                    <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>价格从低到高</option>
+                                    <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>价格从高到低</option>
+                                    <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>最新上架</option>
+                                </select>
+                                
+                                {% if query or category or brand or min_price or max_price %}
+                                <button type="button" onclick="clearFilters()" class="clear-filters-btn">
+                                    <i class="fas fa-times"></i> 清空筛选
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <!-- 热门搜索 -->
+                    {% if hot_searches %}
+                    <div class="hot-searches">
+                        <span class="hot-label">热门搜索：</span>
+                        <div class="hot-tags">
+                            {% for item in hot_searches %}
+                            <a href="/search?q={{ item.keyword }}" class="hot-tag">{{ item.keyword }}</a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜索结果区域 -->
+        <main class="main-content">
+            {% if error %}
+            <div class="error-message">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p>搜索出错：{{ error }}</p>
+            </div>
+            {% endif %}
+            
+            {% if query %}
+            <!-- 搜索结果 -->
+            <div class="results-header">
+                <h2>搜索结果</h2>
+                <div class="results-stats">
+                    <span class="total-count">找到 {{ total }} 个商品</span>
+                    {% if total_pages > 1 %}
+                    <span class="page-info">第 {{ page }}/{{ total_pages }} 页</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if products and total > 0 %}
+            <div class="products-grid">
+                {% for product in products %}
+                <div class="product-card">
+                    <div class="product-image">
+                        {% if product.thumbnail %}
+                        <img src="{{ product.thumbnail }}" alt="{{ product.name }}" loading="lazy">
+                        {% else %}
+                        <div class="image-placeholder">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        {% endif %}
+                        
+                        {% if product.discount_percentage and product.discount_percentage > 0 %}
+                        <span class="discount-badge">-{{ product.discount_percentage|int }}%</span>
+                        {% endif %}
+                        
+                        {% if product.stock <= 10 %}
+                        <span class="stock-badge low-stock">仅剩{{ product.stock }}件</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="product-info">
+                        <h3 class="product-title">
+                            <a href="/product/{{ product.id }}">{{ product.name }}</a>
+                        </h3>
+                        
+                        <p class="product-description">{{ product.description[:80] }}{% if product.description|length > 80 %}...{% endif %}</p>
+                        
+                        <div class="product-meta">
+                            <span class="category">{{ product.category }}</span>
+                            <span class="brand">{{ product.brand }}</span>
+                            <div class="rating">
+                                {% for i in range(5) %}
+                                    {% if i < product.rating|int %}
+                                    <i class="fas fa-star"></i>
+                                    {% elif i < product.rating %}
+                                    <i class="fas fa-star-half-alt"></i>
+                                    {% else %}
+                                    <i class="far fa-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                                <span class="rating-value">{{ product.rating }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="product-price">
+                            {% if product.original_price and product.original_price > product.price %}
+                            <span class="original-price">￥{{ "%.2f"|format(product.original_price) }}</span>
+                            {% endif %}
+                            <span class="current-price">￥{{ "%.2f"|format(product.price) }}</span>
+                        </div>
+                        
+                        <div class="product-stats">
+                            <span class="sales">
+                                <i class="fas fa-chart-line"></i>
+                                已售 {{ product.sales_count }}
+                            </span>
+                            <span class="stock">
+                                <i class="fas fa-cube"></i>
+                                {% if product.stock > 0 %}
+                                库存 {{ product.stock }}
+                                {% else %}
+                                缺货
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        <div class="product-actions">
+                            <a href="/product/{{ product.id }}" class="btn-view-detail">
+                                <i class="fas fa-eye"></i> 查看详情
+                            </a>
+                            <button class="btn-add-to-cart" onclick="addToCart({ productid })">
+                                <i class="fas fa-cart-plus"></i> 加入购物车
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- 分页 -->
+            {% if total_pages > 1 %}
+            <div class="pagination">
+                {% if page > 1 %}
+                <a href="{{ url_for('search', q=query, category=category, brand=brand, min_price=min_price, max_price=max_price, sort_by=sort_by, page=page-1) }}" 
+                   class="page-link prev">
+                    <i class="fas fa-chevron-left"></i> 上一页
+                </a>
+                {% endif %}
+                
+                {% for p in range(1, total_pages + 1) %}
+                    {% if p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
+                        {% if p == page %}
+                        <span class="page-link current">{{ p }}</span>
+                        {% else %}
+                        <a href="{{ url_for('search', q=query, category=category, brand=brand, min_price=min_price, max_price=max_price, sort_by=sort_by, page=p) }}" 
+                           class="page-link">{{ p }}</a>
+                        {% endif %}
+                    {% elif p == page-3 or p == page+3 %}
+                    <span class="page-ellipsis">...</span>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page < total_pages %}
+                <a href="{{ url_for('search', q=query, category=category, brand=brand, min_price=min_price, max_price=max_price, sort_by=sort_by, page=page+1) }}" 
+                   class="page-link next">
+                    下一页 <i class="fas fa-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            {% else %}
+            <!-- 无结果 -->
+            <div class="no-results">
+                <div class="no-results-icon">
+                    <i class="fas fa-search fa-3x"></i>
+                </div>
+                <h3>没有找到相关商品</h3>
+                <p>尝试使用其他关键词或减少筛选条件</p>
+                <button onclick="clearFilters()" class="btn-clear-filters">
+                    <i class="fas fa-filter"></i> 清空所有筛选条件
+                </button>
+            </div>
+            {% endif %}
+            
+            {% else %}
+            <!-- 首页内容 -->
+            <section class="featured-section">
+                <h2><i class="fas fa-fire"></i> 热门推荐</h2>
+                <div class="featured-products">
+                    {% for product in recommended_products %}
+                    <div class="featured-product">
+                        <div class="featured-image">
+                            {% if product.thumbnail %}
+                            <img src="{{ product.thumbnail }}" alt="{{ product.name }}">
+                            {% endif %}
+                        </div>
+                        <h4>{{ product.name }}</h4>
+                        <p class="featured-price">￥{{ "%.2f"|format(product.price) }}</p>
+                        <a href="/product/{{ product.id }}" class="btn-featured">查看详情</a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            
+            <section class="categories-section" id="categories">
+                <h2><i class="fas fa-th-large"></i> 商品分类</h2>
+                <div class="categories-grid">
+                    {% for cat in categories %}
+                    <a href="/search?category={{ cat.category }}" class="category-card">
+                        <div class="category-icon">
+                            {% if cat.category == '手机数码' %}
+                            <i class="fas fa-mobile-alt"></i>
+                            {% elif cat.category == '电脑办公' %}
+                            <i class="fas fa-laptop"></i>
+                            {% elif cat.category == '家用电器' %}
+                            <i class="fas fa-tv"></i>
+                            {% elif cat.category == '服装鞋帽' %}
+                            <i class="fas fa-tshirt"></i>
+                            {% elif cat.category == '美妆护肤' %}
+                            <i class="fas fa-paint-brush"></i>
+                            {% else %}
+                            <i class="fas fa-shopping-bag"></i>
+                            {% endif %}
+                        </div>
+                        <h4>{{ cat.category }}</h4>
+                    </a>
+                    {% endfor %}
+                </div>
+            </section>
+            
+            <section class="stats-section">
+                <h2><i class="fas fa-chart-bar"></i> 平台数据</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-boxes"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="totalProducts">0</h3>
+                            <p>总商品数</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-tags"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="totalCategories">0</h3>
+                            <p>商品分类</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>4.5+</h3>
+                            <p>平均评分</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            {% endif %}
+        </main>
+
+        <!-- 自动补全建议框 -->
+        <div id="autocompleteSuggestions" class="autocomplete-suggestions"></div>
+
+        <!-- 页脚 -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>真实商品搜索</h3>
+                    <p>提供真实的电商商品搜索服务</p>
+                </div>
+                <div class="footer-section">
+                    <h4>快速链接</h4>
+                    <a href="/">首页</a>
+                    <a href="#categories">分类浏览</a>
+                    <a href="/api/hot_products">热门商品</a>
+                </div>
+                <div class="footer-section">
+                    <h4>技术特性</h4>
+                    <p>真实商品数据</p>
+                    <p>智能搜索算法</p>
+                    <p>实时更新</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 真实商品搜索平台 | 数据来自真实电商平台</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // 自动补全功能
+        const searchInput = document.getElementById('searchInput');
+        const suggestionsBox = document.getElementById('autocompleteSuggestions');
+        let searchTimeout;
+        
+        searchInput.addEventListener('input', function(e) {
+            clearTimeout(searchTimeout);
+            const query = e.target.value.trim();
+            
+            if (query.length < 2) {
+                suggestionsBox.style.display = 'none';
+                return;
+            }
+            
+            searchTimeout = setTimeout(() => {
+                fetch(`/api/autocomplete?q=${encodeURIComponent(query)}`)
+                    .then(response => response.json())
+                    .then(suggestions => {
+                        if (suggestions.length > 0) {
+                            suggestionsBox.innerHTML = suggestions.map(sug => {
+                                const iconClass = sug.type === 'product' ? 'cube' : 
+                                                sug.type === 'category' ? 'tag' : 'building';
+                                const typeText = sug.type === 'product' ? '商品' : 
+                                                sug.type === 'category' ? '分类' : '品牌';
+                                
+                                return `
+                                    <div class="suggestion-item" 
+                                        data-type="${sug.type}" 
+                                        data-text="${encodeURIComponent(sug.text)}">
+                                        <i class="fas fa-${iconClass}"></i>
+                                        <span>${sug.text}</span>
+                                        <span class="suggestion-type">${typeText}</span>
+                                    </div>
+                                `;
+                            }).join('');
+                            suggestionsBox.style.display = 'block';
+                        } else {
+                            suggestionsBox.style.display = 'none';
+                        }
+                    })
+                    .catch(() => {
+                        suggestionsBox.style.display = 'none';
+                    });
+            }, 300);
+        });
+        
+        // 使用事件委托处理建议点击
+        suggestionsBox.addEventListener('click', function(e) {
+            const suggestionItem = e.target.closest('.suggestion-item');
+            if (suggestionItem) {
+                const text = decodeURIComponent(suggestionItem.dataset.text);
+                searchInput.value = text;
+                suggestionsBox.style.display = 'none';
+                document.getElementById('searchForm').submit();
+            }
+        });
+        
+        // 点击其他地方隐藏建议框
+        document.addEventListener('click', function(e) {
+            if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+                suggestionsBox.style.display = 'none';
+            }
+        });
+        
+        // 清空筛选
+        function clearFilters() {
+            window.location.href = '/';
+        }
+        
+        // 添加到购物车
+        function addToCart(productId) {
+            // 这里可以添加实际的购物车逻辑
+            alert('商品已添加到购物车！');
+            console.log('添加到购物车:', productId);
+        }
+        
+        // 键盘快捷键
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+K 或 / 键聚焦搜索框
+            if ((e.ctrlKey && e.key === 'k') || e.key === '/') {
+                e.preventDefault();
+                searchInput.focus();
+            }
+            // ESC键隐藏建议框
+            if (e.key === 'Escape') {
+                suggestionsBox.style.display = 'none';
+            }
+        });
+        
+        // 页面加载后获取统计数据
+        window.addEventListener('load', function() {
+            // 获取商品总数
+            fetch('/api/categories')
+                .then(response => response.json())
+                .then(data => {
+                    let totalProducts = 0;
+                    let totalCategories = 0;
+                    
+                    data.forEach(item => {
+                        totalProducts += item.count;
+                        totalCategories++;
+                    });
+                    
+                    document.getElementById('totalProducts').textContent = totalProducts;
+                    document.getElementById('totalCategories').textContent = totalCategories;
+                });
+            
+            // 搜索框自动聚焦
+            if (window.location.pathname === '/') {
+                setTimeout(() => {
+                    searchInput.focus();
+                }, 300);
+            }
+        });
+    </script>
+</body>
+</html>
